@@ -1,5 +1,7 @@
 # agentic-canary-kit
 
+[![ci](https://github.com/axcexe/agentic-canary-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/axcexe/agentic-canary-kit/actions/workflows/ci.yml)
+
 **Generate deception canaries that detect and disrupt AI-driven intrusions, then measure how well they work against real LLM agents.**
 
 AI attack agents read everything they find and often act on the text they read. This kit turns that behaviour into a defensive signal. Every canary it generates is unique to its deployment: names, secrets and injection wording are randomized, so nothing in this public repository can be used as a filter rule against it.
