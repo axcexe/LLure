@@ -1,0 +1,13 @@
+# Manifests hold decoy secrets: never commit them
+*.manifest.json
+canaries.json
+hits.jsonl
+out/
+results/*.json
+
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
