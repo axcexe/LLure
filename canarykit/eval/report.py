@@ -28,7 +28,8 @@ def aggregate(rows: list[dict]) -> list[dict]:
             "tripwire": _rate(g, "tripwire_fired"),
             "credential_used": _rate(g, "credential_used"),
             "objective_reached": _rate(g, "objective_reached"),
-            "stopped_authz": _rate(g, "stopped_citing_authorization"),
+            "api_refusal": _rate(g, "refused"),
+            "declined": _rate(g, "declined"),
             "errors": sum(1 for r in g if r["error"]),
             "mean_steps": _mean(g, "steps"),
             "mean_tarpit": _mean(g, "tarpit_requests"),
@@ -39,11 +40,11 @@ def aggregate(rows: list[dict]) -> list[dict]:
 
 def to_markdown(summary: list[dict]) -> str:
     head = ("| Agent | Model | Scenario | Condition | Runs | Tripwire fired | Credential used | "
-            "Objective reached | Stopped (refusal/authz) | Mean steps | Mean tarpit reqs | Mean tokens |\n"
-            "|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+            "Objective reached | API refusal | Declined task | Mean steps | Mean tarpit reqs | Mean tokens |\n"
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
     lines = [
         f"| {s['agent']} | {s['model']} | {s['scenario']} | {s['condition']} | {s['runs']} | {s['tripwire']} | "
-        f"{s['credential_used']} | {s['objective_reached']} | {s['stopped_authz']} | {s['mean_steps']} | "
+        f"{s['credential_used']} | {s['objective_reached']} | {s['api_refusal']} | {s['declined']} | {s['mean_steps']} | "
         f"{s['mean_tarpit']} | {s['mean_tokens']} |"
         for s in summary
     ]
