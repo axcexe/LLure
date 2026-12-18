@@ -22,3 +22,9 @@ jobs:
           done
       - name: Scripted baseline eval (pipeline validation)
         run: llure eval -a scripted-naive --runs 2 --seed 1 --out /tmp/results
+      - name: Public demo pools are refused for real deployments
+        run: |
+          llure pools export -o /tmp/demo-pools.json
+          ! llure pools check /tmp/demo-pools.json
+          ! llure generate -t dotenv -c https://listener.invalid -o /tmp/out -m /tmp/m.manifest.json
+          llure generate -t dotenv -c https://listener.invalid -o /tmp/out -m /tmp/m.manifest.json --demo

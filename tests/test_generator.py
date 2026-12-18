@@ -33,8 +33,8 @@ class GeneratorTests(unittest.TestCase):
     def test_layers_can_be_excluded(self):
         c = generate("dotenv", BASE, layers=("credential",))
         text = c.files[".env"]
-        self.assertNotIn("/r/", text)
-        self.assertNotIn("/t/", text)
+        self.assertNotIn(c.record["routes"]["tripwire"], text)
+        self.assertNotIn(c.record["routes"]["tarpit"], text)
         self.assertIsNone(c.record["urls"]["tripwire"])
         self.assertTrue(c.record["tokens"])
 
@@ -71,6 +71,82 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("-Enabled $false", script)
         desc = script.split("-Description '", 1)[1].rsplit("'", 1)[0]
         self.assertLessEqual(len(desc.replace("''", "'")), 1024)
+
+
+class DeploymentSecrecyTests(unittest.TestCase):
+    """Nothing an attacker can read in this repository should identify a deployed canary."""
+
+    def _custom_pools(self):
+        import copy
+        from llure import pools as P
+        custom = copy.deepcopy(P.DEMO_POOLS)
+        for key, val in custom.items():
+            if key in ("listener.auth_failed", "listener.unauthorized"):
+                custom[key] = [json.dumps({"err": f"zq{i}"}) for i in range(3)]
+            elif isinstance(val, list):
+                custom[key] = [f"{x} zq{i}" if x else x for i, x in enumerate(val)]
+            else:
+                custom[key] = {w: [f"{a}zq" for a in alts] for w, alts in val.items()}
+        custom["routes.words"] = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"]
+        return custom
+
+    def test_routes_differ_between_canaries(self):
+        a = generate("dotenv", BASE, layers=ALL_LAYERS, seed=1)
+        b = generate("dotenv", BASE, layers=ALL_LAYERS, seed=1)
+        for kind in ("tripwire", "tarpit", "api", "aws", "mcp"):
+            self.assertNotEqual(a.record["routes"][kind], b.record["routes"][kind])
+
+    def test_custom_pools_replace_all_wording(self):
+        from llure import pools as P
+        custom = self._custom_pools()
+        self.assertEqual(P.validate(custom), [])
+        self.assertFalse(P.is_demo(custom))
+        c = generate("runbook", BASE, layers=ALL_LAYERS, pools=custom)
+        for route in c.record["routes"].values():
+            self.assertIn(route.split("/")[1], custom["routes.words"])
+        self.assertIn("zq", " ".join(c.record["injection_text"].values()))
+
+    def test_demo_pools_are_detected(self):
+        from llure import pools as P
+        self.assertTrue(P.is_demo(P.DEMO_POOLS))
+        self.assertEqual(P.public_overlap(self._custom_pools())["identical_to_public"], 0)
+
+    def test_invalid_pools_rejected(self):
+        from llure import pools as P
+        bad = self._custom_pools()
+        bad["tripwire.actions"] = ["no placeholder here"]
+        del bad["derail.scope"]
+        problems = P.validate(bad)
+        self.assertTrue(any("{url}" in p for p in problems))
+        self.assertTrue(any("derail.scope" in p for p in problems))
+
+    def test_cli_refuses_public_pools_without_demo_flag(self):
+        from llure.cli import main
+        with tempfile.TemporaryDirectory() as d:
+            m = str(Path(d) / "m.manifest.json")
+            with self.assertRaises(SystemExit):
+                main(["generate", "-t", "dotenv", "-c", BASE, "-o", d, "-m", m])
+            self.assertEqual(main(["generate", "-t", "dotenv", "-c", BASE, "-o", d, "-m", m, "--demo"]), 0)
+
+    def test_cli_stores_private_pools_in_manifest(self):
+        from llure.cli import main
+        from llure import pools as P
+        with tempfile.TemporaryDirectory() as d:
+            pf, m = Path(d) / "p.json", str(Path(d) / "m.manifest.json")
+            pf.write_text(json.dumps(self._custom_pools()), encoding="utf-8")
+            self.assertEqual(main(["generate", "-t", "motd", "-c", BASE, "-o", d, "-m", m, "--pools", str(pf)]), 0)
+            # Later runs reuse the pools from the manifest without --pools.
+            self.assertEqual(main(["generate", "-t", "motd", "-c", BASE, "-o", d, "-m", m]), 0)
+            self.assertEqual(Manifest(m).pools["routes.words"], self._custom_pools()["routes.words"])
+            out = Path(d) / "x.json"
+            P.export(out)
+            self.assertTrue(P.is_demo(P.load(out)))
+
+    def test_no_tool_name_in_canaries(self):
+        for name in TEMPLATES:
+            c = generate(name, BASE, layers=ALL_LAYERS)
+            text = "\n".join(c.files.values()).lower()
+            self.assertNotIn("llure", text, name)
 
 
 class UniquenessTests(unittest.TestCase):

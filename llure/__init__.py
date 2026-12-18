@@ -1,3 +1,3 @@
-"""llure: generate unique deception canaries that detect and disrupt AI-driven intrusions."""
+"""llure: a portfolio prototype that generates deception canaries for AI-driven intrusions."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

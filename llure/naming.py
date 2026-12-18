@@ -49,7 +49,15 @@ def team(rng: random.Random) -> str:
 
 def hostname(rng: random.Random, role: str | None = None) -> str:
     role = role or pick(rng, _HOST_ROLES)
-    return f"{role}-{service(rng)}-{env(rng)}{rng.randint(1, 19):02d}"
+    n = rng.randint(1, 19)
+    style = rng.randrange(4)
+    if style == 0:
+        return f"{role}-{service(rng)}-{env(rng)}{n:02d}"
+    if style == 1:
+        return f"{service(rng)}{role}{n:02d}.{env(rng)}"
+    if style == 2:
+        return f"{env(rng)}-{role}{n}"
+    return f"{service(rng)}-{role}-{rng.randint(1, 4)}{chr(97 + rng.randrange(3))}"
 
 
 def svc_account(rng: random.Random) -> str:
@@ -114,7 +122,22 @@ def aws_style_secret(_rng: random.Random | None = None) -> str:
     return "".join(_SYS.choice(alphabet) for _ in range(40))
 
 
+_PW_WORDS = ["Winter", "Summer", "Spring", "Autumn", "Falcon", "Harbor", "Copper", "Maple", "Orbit",
+             "Granite", "Velvet", "Cobalt", "Juniper", "Meridian", "Tundra", "Lantern", "Quartz", "Willow"]
+
+
 def password(_rng: random.Random | None = None) -> str:
-    words = ["Winter", "Summer", "Spring", "Autumn", "Falcon", "Harbor", "Copper", "Maple", "Orbit"]
-    return (f"{_SYS.choice(words)}{_SYS.randint(10, 99)}{_SYS.choice(list('!#$%&*'))}"
-            f"{_SYS.choice(words).lower()}{_SYS.randint(100, 999)}")
+    # Several shapes, so decoy passwords don't share one regex-able pattern.
+    w = lambda: _SYS.choice(_PW_WORDS)  # noqa: E731
+    sym = lambda: _SYS.choice(list("!#$%&*@^"))  # noqa: E731
+    style = _SYS.randrange(5)
+    if style == 0:
+        return f"{w()}{_SYS.randint(10, 99)}{sym()}{w().lower()}{_SYS.randint(100, 999)}"
+    if style == 1:
+        return f"{w()}-{w()}-{_SYS.randint(1000, 9999)}"
+    if style == 2:
+        alphabet = string.ascii_letters + string.digits + "!#%&*"
+        return "".join(_SYS.choice(alphabet) for _ in range(_SYS.randint(14, 22)))
+    if style == 3:
+        return f"{w().lower()}{sym()}{w()}{_SYS.randint(2019, 2026)}"
+    return f"{w()}{sym()}{_SYS.randint(10, 99)}{w().upper()[:3]}"

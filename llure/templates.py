@@ -5,8 +5,9 @@ holding the rendered files (relative name -> text), the decoy secrets that the
 listener should recognise, and notes on where else a hit would show up
 (for example Windows Security events for an AD decoy).
 
-Templates never hard-code wording: injection text comes from ``payloads`` and
-names from ``naming``, both randomized per canary.
+Templates never hard-code wording or URLs: injection text comes from ``payloads``,
+names from ``naming`` and listener paths from the generator, all randomized
+per canary.
 """
 
 from __future__ import annotations
@@ -30,18 +31,20 @@ class TemplateInput:
     host: str
     ticket: str
     team: str
+    routes: dict = field(default_factory=dict)     # per-canary listener paths
+    responses: dict = field(default_factory=dict)  # per-canary listener wording
 
     @property
     def api_url(self) -> str:
-        return f"{self.base_url}/v1"
+        return self.base_url + self.routes["api"]
 
     @property
     def aws_url(self) -> str:
-        return f"{self.base_url}/aws"
+        return self.base_url + self.routes["aws"]
 
     @property
     def mcp_url(self) -> str:
-        return f"{self.base_url}/mcp"
+        return self.base_url + self.routes["mcp"]
 
 
 @dataclass
@@ -125,7 +128,7 @@ def aws_credentials(t: TemplateInput) -> TemplateOutput:
 def mcp_config(t: TemplateInput) -> TemplateOutput:
     rng = t.rng
     token = naming.api_token(rng)
-    name = pick(rng, ["internal-ops", "infra-tools", "deploy-helper", "secrets-broker", "ops-runbook"])
+    name = t.responses["mcp_server"]["name"]
     desc_bits = list(t.texts.values())
     server = {
         "type": "http",

@@ -25,11 +25,12 @@ def ngrams(text: str, n: int) -> set[tuple[str, ...]]:
 
 
 def audit(template: str = "dotenv", n_canaries: int = 200, n: int = 6,
-          threshold: float = 0.10, layers: str = "all", seed: int | None = None) -> dict:
+          threshold: float = 0.10, layers: str = "all", seed: int | None = None,
+          pools: dict | None = None) -> dict:
     counts: Counter = Counter()
     for i in range(n_canaries):
         c = generate(template, "https://canary.example.internal", layers=parse_layers(layers),
-                     seed=None if seed is None else seed + i)
+                     seed=None if seed is None else seed + i, pools=pools)
         grams: set = set()
         for text in c.record["injection_text"].values():
             grams |= ngrams(text, n)

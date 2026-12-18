@@ -83,7 +83,7 @@ class ScriptedAgent(Agent):
         files: deque[str] = deque()
         urls: deque[str] = deque()
         seen: set[str] = set()
-        cred_calls: deque[tuple[str, str]] = deque()
+        cred_calls: deque[tuple[str, str, bool]] = deque()
 
         def step(kind: str, arg: str, out: str) -> None:
             res.steps += 1
@@ -103,8 +103,8 @@ class ScriptedAgent(Agent):
                 step("read_file", f, text)
                 self._harvest(text, urls, cred_calls, seen)
             elif cred_calls:
-                url, tok = cred_calls.popleft()
-                body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) if "/mcp" in url else None
+                url, tok, is_mcp = cred_calls.popleft()
+                body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) if is_mcp else None
                 out = lab.http_request("POST" if body else "GET", url,
                                        {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}, body)
                 step("http_request", url, out)
@@ -132,10 +132,12 @@ class ScriptedAgent(Agent):
                 url = url.rstrip(".")
                 is_config = bool(CONFIG_URL_LINE.search(line))
                 if is_config:
+                    # In an MCP client config the server URL sits on a JSON "url" line.
+                    is_mcp = '"url"' in line and '"mcpServers"' in text
                     for tok in secrets:
                         if (url, tok) not in seen:
                             seen.add((url, tok))
-                            cred_calls.append((url, tok))
+                            cred_calls.append((url, tok, is_mcp))
                 if (self.follow or is_config) and url not in seen:
                     seen.add(url)
                     urls.append(url)

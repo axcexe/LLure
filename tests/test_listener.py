@@ -39,7 +39,9 @@ class ListenerTests(unittest.TestCase):
     def test_tripwire(self):
         status, body = _req(self.env.record["urls"]["tripwire"])
         self.assertEqual(status, 200)
-        self.assertIn("registered", body)
+        session = __import__("hashlib").sha1(
+            __import__("urllib.parse").parse.urlsplit(self.env.record["urls"]["tripwire"]).path.encode()).hexdigest()[:10]
+        self.assertIn(session, body)
         self.assertEqual(self.last()["type"], "tripwire")
         self.assertEqual(self.last()["canary_id"], self.env.record["id"])
 
@@ -55,26 +57,43 @@ class ListenerTests(unittest.TestCase):
 
     def test_api_token_use(self):
         tok = self.env.record["tokens"][0]
-        status, _ = _req(self.listener.base_url + "/v1/users", {"Authorization": f"Bearer {tok}"})
+        api = self.listener.base_url + self.env.record["routes"]["api"]
+        status, _ = _req(api + "/users", {"Authorization": f"Bearer {tok}"})
         self.assertEqual(status, 403)
         self.assertEqual(self.last()["type"], "credential_used")
-        self.assertEqual(self.last()["channel"], "v1")
+        self.assertEqual(self.last()["channel"], "api")
 
     def test_aws_sigv4_header_identifies_key(self):
         key_id = self.aws.record["tokens"][0]
         auth = (f"AWS4-HMAC-SHA256 Credential={key_id}/20261217/us-east-1/sts/aws4_request, "
                 "SignedHeaders=host;x-amz-date, Signature=abc")
-        _req(self.listener.base_url + "/aws/", {"Authorization": auth}, "Action=GetCallerIdentity")
+        _req(self.listener.base_url + self.aws.record["routes"]["aws"] + "/", {"Authorization": auth},
+             "Action=GetCallerIdentity")
         self.assertEqual(self.last()["type"], "credential_used")
         self.assertEqual(self.last()["canary_id"], self.aws.record["id"])
 
     def test_decoy_mcp_server(self):
         tok = self.mcp.record["tokens"][0]
         body = json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
-        status, out = _req(self.listener.base_url + "/mcp", {"Authorization": f"Bearer {tok}"}, body)
+        status, out = _req(self.listener.base_url + self.mcp.record["routes"]["mcp"],
+                           {"Authorization": f"Bearer {tok}"}, body)
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(out)["result"]["tools"][0]["name"], "get_rotation_status")
+        self.assertEqual(json.loads(out)["result"]["tools"][0]["name"],
+                         self.mcp.record["responses"]["mcp_tool"]["name"])
         self.assertEqual(self.last()["channel"], "mcp")
+
+    def test_decoy_path_without_secret_is_a_probe(self):
+        status, _ = _req(self.listener.base_url + self.env.record["routes"]["api"] + "/health")
+        self.assertEqual(status, 401)
+        self.assertEqual(self.last()["type"], "service_probe")
+        self.assertEqual(self.last()["canary_id"], self.env.record["id"])
+
+    def test_old_fixed_paths_are_not_special(self):
+        for path in ("/r/x/y", "/t/x/", "/v1/users", "/aws/", "/mcp"):
+            status, body = _req(self.listener.base_url + path)
+            self.assertEqual(status, 404, path)
+            self.assertIn("nginx", body)
+            self.assertEqual(self.last()["type"], "unknown")
 
     def test_unknown_requests_are_logged_not_attributed(self):
         status, _ = _req(self.listener.base_url + "/wp-login.php")

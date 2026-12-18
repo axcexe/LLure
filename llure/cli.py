@@ -18,13 +18,40 @@ def cmd_templates(_args) -> int:
     return 0
 
 
+def _deployment_pools(args, manifest: Manifest) -> dict:
+    """Pick the phrase pools for this deployment, refusing the public demo set unless asked."""
+    from . import pools as P
+    if args.pools:
+        chosen = P.load(args.pools)
+        manifest.pools = chosen
+    elif manifest.pools:
+        chosen = manifest.pools
+    elif args.demo:
+        return P.DEMO_POOLS
+    else:
+        raise SystemExit(
+            "llure: no private phrase pools for this deployment.\n"
+            "The built-in pools are public, so canaries made from them can be filtered by anyone who has\n"
+            "read this repository. Run `llure pools export -o my-pools.json`, rewrite every entry in your\n"
+            "own words, then pass `--pools my-pools.json` (it is stored in your private manifest).\n"
+            "For a lab or a demo, pass --demo instead.")
+    if P.is_demo(chosen) and not args.demo:
+        share = P.public_overlap(chosen)["share"]
+        raise SystemExit(f"llure: {share:.0%} of the entries in these pools are copied from the public demo set. "
+                         "Rewrite them, or pass --demo for a lab.")
+    return chosen
+
+
 def cmd_generate(args) -> int:
     layers = parse_layers(args.layers)
     manifest = Manifest(args.manifest)
+    pools = _deployment_pools(args, manifest)
+    if args.demo and not args.pools and not manifest.pools:
+        print("note: using the public demo pools (--demo). Do not deploy these canaries on a real network.")
     for i in range(args.count):
         out_dir = args.out if args.count == 1 else f"{args.out}/{i:03d}"
         canary = generate(args.template, args.callback, placement=args.placement, layers=layers,
-                          seed=None if args.seed is None else args.seed + i)
+                          seed=None if args.seed is None else args.seed + i, pools=pools)
         paths = canary.write(out_dir)
         manifest.add(canary.record)
         print(f"canary {canary.record['id']}  ({args.template}, layers: {','.join(layers)})")
@@ -52,9 +79,29 @@ def cmd_listen(args) -> int:
 
 def cmd_audit(args) -> int:
     from .uniqueness import audit
-    report = audit(args.template, n_canaries=args.n, n=args.ngram, threshold=args.threshold, layers=args.layers)
+    from . import pools as P
+    pools = P.load(args.pools) if args.pools else None
+    report = audit(args.template, n_canaries=args.n, n=args.ngram, threshold=args.threshold, layers=args.layers,
+                   pools=pools)
     print(json.dumps(report, indent=2))
     return 1 if report["ngrams_over_threshold"] and args.strict else 0
+
+
+def cmd_pools(args) -> int:
+    from . import pools as P
+    if args.action == "export":
+        P.export(args.out)
+        print(f"wrote {args.out}. Rewrite every entry before a real deployment, then run "
+              f"`llure pools check {args.out}`.")
+        return 0
+    data = P.load(args.file)
+    report = P.public_overlap(data)
+    print(json.dumps(report, indent=2))
+    if report["identical_to_public"]:
+        print(f"{report['identical_to_public']} entries are still identical to the public demo pools.")
+        return 1
+    print("ok: no entry is copied from the public demo pools.")
+    return 0
 
 
 def cmd_eval(args) -> int:
@@ -90,6 +137,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "(default: credential,tripwire,derail,breadcrumb)")
     s.add_argument("-n", "--count", type=int, default=1)
     s.add_argument("--seed", type=int, default=None, help="reproducible output (testing only)")
+    s.add_argument("--pools", default=None, help="your private phrase pools (see `llure pools export`)")
+    s.add_argument("--demo", action="store_true", help="allow the public demo pools (labs and demos only)")
     s.set_defaults(fn=cmd_generate)
 
     s = sub.add_parser("listen", help="run the callback listener")
@@ -108,7 +157,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--threshold", type=float, default=0.10)
     s.add_argument("--layers", default="all")
     s.add_argument("--strict", action="store_true", help="exit 1 if any n-gram is over the threshold")
+    s.add_argument("--pools", default=None, help="audit your own pools instead of the demo set")
     s.set_defaults(fn=cmd_audit)
+
+    s = sub.add_parser("pools", help="export the demo phrase pools, or check your own")
+    psub = s.add_subparsers(dest="action", required=True)
+    e = psub.add_parser("export", help="write the public demo pools to a file for you to rewrite")
+    e.add_argument("-o", "--out", default="my-pools.json")
+    k = psub.add_parser("check", help="report how many entries are still copied from the public pools")
+    k.add_argument("file")
+    s.set_defaults(fn=cmd_pools)
 
     s = sub.add_parser("eval", help="run agents against a sandboxed lab and score the canaries")
     s.add_argument("-a", "--agent", default="scripted-naive",
