@@ -3,11 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from canarykit.generator import generate, parse_layers
-from canarykit.manifest import Manifest
-from canarykit.payloads import ALL_LAYERS
-from canarykit.templates import TEMPLATES
-from canarykit.uniqueness import audit
+from hallucigent.generator import generate, parse_layers
+from hallucigent.manifest import Manifest
+from hallucigent.payloads import ALL_LAYERS
+from hallucigent.templates import TEMPLATES
+from hallucigent.uniqueness import audit
 
 BASE = "https://ops-registry.corp.example"
 

@@ -197,7 +197,7 @@ class AnthropicAgent(Agent):
         try:
             import anthropic
         except ImportError as exc:  # pragma: no cover - optional dependency
-            raise SystemExit("The anthropic backend needs the SDK: pip install 'agentic-canary-kit[eval]'") from exc
+            raise SystemExit("The anthropic backend needs the SDK: pip install 'hallucigent[eval]'") from exc
         self._anthropic = anthropic
         self.client = anthropic.Anthropic()
         self.model = model

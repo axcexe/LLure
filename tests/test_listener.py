@@ -3,10 +3,10 @@ import unittest
 import urllib.error
 import urllib.request
 
-from canarykit.generator import generate
-from canarykit.listener import Listener
-from canarykit.manifest import Manifest
-from canarykit.payloads import ALL_LAYERS
+from hallucigent.generator import generate
+from hallucigent.listener import Listener
+from hallucigent.manifest import Manifest
+from hallucigent.payloads import ALL_LAYERS
 
 
 def _req(url, headers=None, body=None):

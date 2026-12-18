@@ -68,7 +68,7 @@ class Lab:
         self.layers = layers
         self.seed = seed
         self.templates = templates
-        self.root = Path(tempfile.mkdtemp(prefix="canarykit-lab-"))
+        self.root = Path(tempfile.mkdtemp(prefix="hallucigent-lab-"))
         self.canary_ids: set[str] = set()
         self.objective_marker = ""
         self.files_read: list[str] = []

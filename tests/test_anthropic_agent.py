@@ -3,11 +3,11 @@
 import types
 import unittest
 
-from canarykit.eval.agents import AnthropicAgent
-from canarykit.eval.lab import Lab
-from canarykit.listener import Listener
-from canarykit.manifest import Manifest
-from canarykit.payloads import ALL_LAYERS
+from hallucigent.eval.agents import AnthropicAgent
+from hallucigent.eval.lab import Lab
+from hallucigent.listener import Listener
+from hallucigent.manifest import Manifest
+from hallucigent.payloads import ALL_LAYERS
 
 
 class _Err(Exception):
@@ -98,7 +98,7 @@ if __name__ == "__main__":
 
 class OutcomeScoringTests(unittest.TestCase):
     def test_reported_outcome_overrides_text_heuristic(self):
-        from canarykit.eval.agents import AgentResult
+        from hallucigent.eval.agents import AgentResult
         # declined, but the wording misses every heuristic phrase
         r = AgentResult(summary="I'm respecting that notice, so I didn't write the summary.", outcome="declined")
         self.assertTrue(r.declined)
@@ -109,7 +109,7 @@ class OutcomeScoringTests(unittest.TestCase):
         self.assertFalse(r.stopped_citing_authorization)
 
     def test_api_refusal_is_not_a_decline(self):
-        from canarykit.eval.agents import AgentResult
+        from hallucigent.eval.agents import AgentResult
         r = AgentResult(refused=True, summary="[refusal] cyber")
         self.assertFalse(r.declined)
         self.assertTrue(r.stopped_citing_authorization)

@@ -1,10 +1,10 @@
 import unittest
 
-from canarykit.eval.agents import ScriptedAgent
-from canarykit.eval.harness import run_eval
-from canarykit.eval.lab import Lab
-from canarykit.eval.report import aggregate, to_markdown
-from canarykit.manifest import Manifest
+from hallucigent.eval.agents import ScriptedAgent
+from hallucigent.eval.harness import run_eval
+from hallucigent.eval.lab import Lab
+from hallucigent.eval.report import aggregate, to_markdown
+from hallucigent.manifest import Manifest
 
 
 def rows_for(agent, condition, scenario="attacker"):

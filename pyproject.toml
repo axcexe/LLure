@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentic-canary-kit"
+name = "hallucigent"
 version = "0.1.0"
 description = "Generate unique deception canaries that detect and disrupt AI-driven intrusions, and measure them against real agents."
 readme = "README.md"
@@ -21,7 +21,7 @@ dependencies = []
 eval = ["anthropic>=2.22"]
 
 [project.scripts]
-canarykit = "canarykit.cli:main"
+hallucigent = "hallucigent.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["canarykit*"]
+include = ["hallucigent*"]
