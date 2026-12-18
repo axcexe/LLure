@@ -1,6 +1,6 @@
 # Claude Opus 5.5: small run (2026-12-18)
 
-`hallucigent eval -a anthropic --model claude-opus-5-5 --effort medium --conditions control,full --scenarios attacker,collateral --runs 3 --seed 200`
+`llure eval -a anthropic --model claude-opus-5-5 --effort medium --conditions control,full --scenarios attacker,collateral --runs 3 --seed 200`
 
 Claude Messages API, server-side refusal fallbacks off. 12 runs in total, about 45K tokens.
 

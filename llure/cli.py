@@ -1,4 +1,4 @@
-"""Command-line interface: ``hallucigent <command>``."""
+"""Command-line interface: ``llure <command>``."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def cmd_eval(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="hallucigent", description=__doc__)
+    p = argparse.ArgumentParser(prog="llure", description=__doc__)
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 

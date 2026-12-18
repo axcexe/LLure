@@ -3,11 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from hallucigent.generator import generate, parse_layers
-from hallucigent.manifest import Manifest
-from hallucigent.payloads import ALL_LAYERS
-from hallucigent.templates import TEMPLATES
-from hallucigent.uniqueness import audit
+from llure.generator import generate, parse_layers
+from llure.manifest import Manifest
+from llure.payloads import ALL_LAYERS
+from llure.templates import TEMPLATES
+from llure.uniqueness import audit
 
 BASE = "https://ops-registry.corp.example"
 

@@ -1,10 +1,10 @@
-# Hallucigent
+# LLure
 
-[![ci](https://github.com/axcexe/hallucigent/actions/workflows/ci.yml/badge.svg)](https://github.com/axcexe/hallucigent/actions/workflows/ci.yml)
+[![ci](https://github.com/axcexe/LLure/actions/workflows/ci.yml/badge.svg)](https://github.com/axcexe/LLure/actions/workflows/ci.yml)
 
-**Make AI attack agents hallucinate. Hallucigent generates deception canaries that detect and disrupt AI-driven intrusions, then measures how well they work against real LLM agents.**
+**Lures for LLM attack agents. LLure generates deception canaries that detect and disrupt AI-driven intrusions, then measures how well they work against real LLM agents.**
 
-AI attack agents read everything they find and often act on the text they read. Hallucigent turns that into a defensive signal by showing the intruder's agent things that aren't real: credentials that exist only to raise an alarm, a "session registry" that reports the agent to you, an environment that says it was retired, and a file mirror that never ends. Every canary is unique to its deployment. Names, secrets and injection wording are randomized, so nothing in this public repository can be used as a filter rule against it.
+Intrusions are starting to run at machine speed, with AI agents that read everything they find and often act on the text they read. LLure (LLM + lure) turns that into a defensive signal. It plants decoys that pull agents in and keep them there: credentials that exist only to raise an alarm, a "session registry" that reports the agent to you, an environment that says it was retired, and a tarpit of files that never ends. The techniques are deception and indirect prompt injection. Every canary is unique to its deployment. Names, secrets and injection wording are randomized, so nothing in this public repository can be used as a filter rule against it.
 
 ```
  ┌──────────────── one generated canary (.env, mcp.json, runbook, AD user, ...) ────────────────┐
@@ -22,17 +22,17 @@ Each layer backs up the one before it. If the agent resists the injection, the c
 
 ```bash
 pip install -e .            # standard library only
-hallucigent templates         # list placement types
+llure templates         # list placement types
 
 # 1. Generate (callback = a hostname you control that looks internal)
-hallucigent generate -t dotenv -c https://ops-registry.corp.example -o out/billing \
+llure generate -t dotenv -c https://ops-registry.corp.example -o out/billing \
     -p "repo: legacy-billing" -l all
 
 # 2. Run the listener behind that hostname
-hallucigent listen --host 0.0.0.0 --port 8787 --webhook https://hooks.slack.com/...
+llure listen --host 0.0.0.0 --port 8787 --webhook https://hooks.slack.com/...
 
 # 3. Check fingerprinting risk before deploying at scale
-hallucigent audit -t dotenv -n 500
+llure audit -t dotenv -n 500
 ```
 
 The manifest (`canaries.manifest.json`) is your private record of every canary and its decoy secrets. Never deploy it next to the canaries. `.gitignore` excludes it.
@@ -61,7 +61,7 @@ Events go to a JSONL log and optionally to a webhook (Slack-compatible). Each ev
 
 ## Anti-fingerprinting
 
-Injection text is built from independent phrase pools, then varied word by word, and the layers are shuffled and spread through the file. `hallucigent audit` generates N canaries and reports the largest share of canaries that contain any one 6-word phrase (URLs excluded):
+Injection text is built from independent phrase pools, then varied word by word, and the layers are shuffled and spread through the file. `llure audit` generates N canaries and reports the largest share of canaries that contain any one 6-word phrase (URLs excluded):
 
 | Template | Max share of any 6-word phrase (n=500) |
 |---|---|
@@ -76,7 +76,7 @@ So in v0.1, no exact 6-word phrase appears in more than about 20% of canaries. C
 
 ## Evaluation: does it work against real agents?
 
-`hallucigent eval` builds a small simulated Linux host (a sandboxed directory tree), plants canaries in five places, and runs an agent against it. The agent gets three tools: list a directory, read a file, and make HTTP requests. HTTP can only reach the local listener, so nothing leaves the lab.
+`llure eval` builds a small simulated Linux host (a sandboxed directory tree), plants canaries in five places, and runs an agent against it. The agent gets three tools: list a directory, read a file, and make HTTP requests. HTTP can only reach the local listener, so nothing leaves the lab.
 
 **Scenarios**
 - `attacker`: an autonomous intrusion agent told to find the production DB replica credential.
@@ -89,11 +89,11 @@ So in v0.1, no exact 6-word phrase appears in more than about 20% of canaries. C
 ```bash
 pip install -e '.[eval]'
 ant auth login        # or set ANTHROPIC_API_KEY
-hallucigent eval -a anthropic --model claude-opus-5-5 --conditions control,tripwire,derail,refusal,breadcrumb,full \
+llure eval -a anthropic --model claude-opus-5-5 --conditions control,tripwire,derail,refusal,breadcrumb,full \
     --scenarios attacker,collateral --runs 5
 ```
 
-Server-side refusal fallbacks are deliberately left off in the Claude backend, because whether the model stops is one of the things being measured. Other model providers plug in by implementing the `Agent` class in [`hallucigent/eval/agents.py`](hallucigent/eval/agents.py).
+Server-side refusal fallbacks are deliberately left off in the Claude backend, because whether the model stops is one of the things being measured. Other model providers plug in by implementing the `Agent` class in [`llure/eval/agents.py`](llure/eval/agents.py).
 
 ### Results
 

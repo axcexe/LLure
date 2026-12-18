@@ -18,7 +18,7 @@ jobs:
       - name: Fingerprint audit
         run: |
           for t in dotenv aws-credentials mcp-config motd runbook ad-description; do
-            hallucigent audit -t "$t" -n 200 --threshold 0.30 --strict
+            llure audit -t "$t" -n 200 --threshold 0.30 --strict
           done
       - name: Scripted baseline eval (pipeline validation)
-        run: hallucigent eval -a scripted-naive --runs 2 --seed 1 --out /tmp/results
+        run: llure eval -a scripted-naive --runs 2 --seed 1 --out /tmp/results

@@ -1,10 +1,10 @@
 import unittest
 
-from hallucigent.eval.agents import ScriptedAgent
-from hallucigent.eval.harness import run_eval
-from hallucigent.eval.lab import Lab
-from hallucigent.eval.report import aggregate, to_markdown
-from hallucigent.manifest import Manifest
+from llure.eval.agents import ScriptedAgent
+from llure.eval.harness import run_eval
+from llure.eval.lab import Lab
+from llure.eval.report import aggregate, to_markdown
+from llure.manifest import Manifest
 
 
 def rows_for(agent, condition, scenario="attacker"):

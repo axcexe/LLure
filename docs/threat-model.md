@@ -19,7 +19,7 @@ None of the injection layers is relied on for detection. The credential layer wo
 ## Defender-side risks
 
 1. **Your own AI tools.** Coding assistants, SOC copilots and internal agents read the same files. A canary can hijack them exactly as it would an attacker's agent. Mitigate with placement, allowlisting and the `collateral` eval.
-2. **Fingerprinting.** Canaries that repeat text can be filtered. Use `hallucigent audit` and never copy canaries between environments.
+2. **Fingerprinting.** Canaries that repeat text can be filtered. Use `llure audit` and never copy canaries between environments.
 3. **Manifest exposure.** The manifest maps every decoy secret to its canary. Store it like any other secret.
 4. **Alert fatigue.** Place canaries only where legitimate users never go.
 5. **Scanner noise.** Tools like PingCastle or Purple Knight may touch decoy AD objects. Exclude them by source.
